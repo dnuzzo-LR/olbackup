@@ -5,6 +5,32 @@ that runs out of cron and assumes every user's home directory is an NFS automoun
 
 Line references are to `olbackup.sh` as committed alongside this file.
 
+> **Status:** A rewrite, `olbackup-snapshot.sh` (v2.0), addresses most of these
+> using rsync `--link-dest` hardlinked snapshots. The **Fixed in v2** column
+> below tracks which items it resolves. `olbackup.sh` itself is left unchanged.
+
+## Summary
+
+| # | Issue | Fixed in v2? |
+|---|-------|--------------|
+| 1 | Incomplete empty-dir cleanup (`rmdir` without `-depth`) | Yes — retention `rm -rf`s whole snapshots; empty sweep uses `-depth` |
+| 2 | Silent skip of unavailable automounts | Yes — unreachable home warns + errors; missing subdir is a normal skip |
+| 3 | No alerting path (cron gets no output) | Yes — WARN/ERROR go to fd 4 (cron mail); non-zero exit on failure |
+| 4 | `-mtime -1` has no catch-up window | Yes — full mirror every run, no mtime selection |
+| 5 | `-follow` across automounts is risky | Yes — symlinks not followed by default (`FOLLOW_SYMLINKS=1` to opt in) |
+| 6 | `sed "s#..#.#"` leaves absolute paths | Yes — removed; rsync `--exclude` replaces find\|grep\|sed |
+| 7 | Unquoted expansions | Yes — all quoted, `set -u` |
+| 8 | Hardcoded binary paths | Yes — located via PATH/`$RSYNC` with hard-fail check |
+| 9 | Duplicate user in `olbackup.rc` | Yes — user list de-duplicated (`sort -u`) in-script |
+| 10 | `before`/`after` "New File(s)" metric unreliable | Yes — count taken from rsync `--stats` |
+| 11 | No run-lock | Yes — atomic `mkdir` lock + trap cleanup |
+| 12 | Pointless `touch` | Yes — removed |
+| Design | Daily full re-copy, no dedup | Yes — `--link-dest` hardlinks unchanged files |
+
+New caveats introduced by the v2 snapshot model: rsync scans the full tree each
+run (more NFS I/O than `-mtime -1`), and hardlink snapshots can exhaust inodes
+before disk space (watch `df -i`).
+
 ## Correctness / behavioral bugs
 
 ### 1. Empty-directory cleanup is incomplete — `rmdir` without `-depth` (line 13)
