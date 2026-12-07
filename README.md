@@ -11,6 +11,7 @@ can be recovered after an accidental change or deletion.
 
 - **Host:** `unique4`
 - **Runs as:** `root`, from `root`'s crontab
+- **Installed at:** `/home/backup/bin/olbackup.sh` (and `/home/backup/bin/olbackup-snapshot.sh`)
 - **Backup tree:** `/export/home/ONLINE_BACKUP/<user>/...` (local to `unique4`)
 - **Config:** `/home/backup/etc/olbackup.rc`
 - **Logs:** `/home/backup/var/logs/<YYYY-Mon>-olbackup.log` (one file per month)
